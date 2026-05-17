@@ -1,0 +1,13 @@
+Output: NC Drill Files
+Type  : NC Drill
+From  : Project [Free Documents]
+   Generated File[LB-TX818-PRT-V1.0.2-RoundHoles.TXT]
+   Generated File[LB-TX818-PRT-V1.0.2-SlotHoles.TXT]
+   Generated File[LB-TX818-PRT-V1.0.2.LDP]
+   Generated File[LB-TX818-PRT-V1.0.2.DRR]
+
+
+Files Generated   : 4
+Documents Printed : 0
+
+Finished Output Generation At 22:52:40 On 2026-03-27

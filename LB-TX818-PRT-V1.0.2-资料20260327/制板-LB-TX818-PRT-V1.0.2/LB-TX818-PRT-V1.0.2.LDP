@@ -1,0 +1,3 @@
+Layer Pairs Export File for PCB: E:\鲁班工厂\LB-TX818-PRT\LB-TX818-PRT-V1.0.2\LB-TX818-PRT-V1.0.2-资料20260327\制板-LB-TX818-PRT-V1.0.2\LB-TX818-PRT-V1.0.2.PcbDoc
+LayersSetName=Top_Bot_Thru_Holes|DrillFile=lb-tx818-prt-v1.0.2-roundholes.txt|DrillLayers=gtl,gbl
+LayersSetName=Top_Bot_Slot_Holes|DrillFile=lb-tx818-prt-v1.0.2-slotholes.txt|DrillLayers=gtl,gbl

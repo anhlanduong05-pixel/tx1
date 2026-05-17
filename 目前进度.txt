@@ -1,0 +1,355 @@
+claude code
+
+## 蜂鸣器代码检查结果
+
+### 代码位置
+- [main.c:95-222](d:/tx1/sdk/TXW81x_FPV-v2.5.4.7-41396/TXW81x_FPV-v2.5.4.7-41396/project/main.c#L95-L222)
+- 宏定义：AUDIO_BEEP_TEST = 1， AUDIO_DAC_EN = 1
+
+### 实现方式
+通过音频DAC输出到扬声器，而非简单GPIO控制蜂鸣器
+- PA_6作为音频PA的静音控制引脚
+- 音频数据通过"beep_audio" stream输出到R_SPEAKER
+
+### 发现的问题
+
+**问题1：PA_6可能在初始化前被其他功能复用**
+```c
+static void audio_pa_mute_pin_set(uint8_t level)
+{
+    gpio_set_dir(AUDIO_PA_MUTE_PIN, GPIO_DIR_OUTPUT);
+    gpio_set_val(AUDIO_PA_MUTE_PIN, level);  // PA_6可能已被复用
+}
+```
+
+**问题2：开发板资料未使用**
+- 用户只有TXW81x_FPV固件包，缺少LB-TX818-PRT-V1.0.2开发板资料
+- 蜂鸣器/音频功放的硬件连接无法确认
+
+### 建议排查
+1. 获取LB-TX818-PRT-V1.0.2开发板资料，确认PA_6硬件连接
+2. 在audio_beep_test_start()前初始化PA_6
+3. 添加调试日志确认线程是否运行
+4. 检查main()或hardware_init()中是否有其他代码使用PA_6
+
+---
+
+codex
+
+## 声音播放代码复查结果
+
+### 硬件结论
+- 开发板不是简单 GPIO 蜂鸣器方案，而是 TXW818 的 DAC_OUT 输出到 U8 音频功放 LTK8002D，再接 CN1/SPK 扬声器。
+- 原理图中 PA6 网络名为 `PA6_AUDIO_PA_MUTE`，连接到 LTK8002D 的 `SD` 脚。
+- LTK8002D 资料显示 `SD` 为高电平关断、低电平工作，且该脚不能悬空。
+
+### 代码原问题
+- `main.c` 原代码把 PA6 在每段声音后 `pa_level ^= 1` 翻转，相当于让功放在工作/关断之间交替切换。
+- 原 `AUDIO_BEEP_TONE_FRAMES = 40`，在 8 kHz/512 samples 下约 2.56 秒，不像短蜂鸣，烧录后不利于判断测试效果。
+- `project.map` 已确认 `audio_beep_test_thread`、`audio_da_init`、`audio_dac_stream_init`、`audac_enable_play` 都进入当前镜像，问题不是代码完全未编译进去。
+- 源码中 PA6 还被若干 `LCD_D10` 配置引用，但当前 `CUSTOMER_ID=1` 下 `LCD_EN=0`，未看到有启用代码会在运行时继续抢 PA6。
+
+### 已修改
+- 文件：`D:\tx1\sdk\TXW81x_FPV-v2.5.4.7-41396\TXW81x_FPV-v2.5.4.7-41396\project\main.c`
+- 将 PA6 改为 `AUDIO_PA_SD_PIN`，初始化为普通 GPIO 输出、无上下拉。
+- 固定输出 `AUDIO_PA_SD_ENABLE_LEVEL = 0`，持续打开功放，不再在蜂鸣循环中翻转 PA6。
+- 将 `AUDIO_BEEP_TONE_FRAMES` 从 40 改为 5，每段约 320 ms，更适合作为“滴滴滴”测试音。
+
+### 构建验证
+- 已执行 CDK 增量构建：`fpv_app_umac4 - FLASH`
+- 构建成功，`build_cdk_incremental_stderr.log` 为空。
+- 新产物时间为 2026/5/12 10:46 左右：
+  - `APP.bin`
+  - `program.bin`
+  - `txw81x_fpv.bin`
+  - `txw81x_fpv_v2.5.4.7-41396_app-0_2026.5.11_TXW818_WAV_EVB.bin`
+
+### 下一步建议
+1. 烧录本次新产物后，串口应看到 `audio PA6_AUDIO_PA_MUTE(SD)=0` 和 `audio beep test start`。
+2. 若仍无声，优先量 PA6 是否为低电平、CN1/SPK 是否接扬声器、U8 的 VDD/VCC_PA 是否上电。
+3. 若 PA6 低且功放供电正常，再查 DAC_OUT 是否有约 1 kHz 方波/音频波形。
+
+## 关闭蜂鸣器并显示绿色
+
+### 已修改
+- 文件：`D:\tx1\sdk\TXW81x_FPV-v2.5.4.7-41396\TXW81x_FPV-v2.5.4.7-41396\project\project_config.h`
+  - `AUDIO_BEEP_TEST` 改为 `0`，蜂鸣测试线程不再编译进入镜像。
+  - `LCD_EN` 改为 `1`。
+  - `LCD_SOLID_GREEN_TEST` 改为 `1`，启动后走绿色满屏测试路径。
+- 文件：`D:\tx1\sdk\TXW81x_FPV-v2.5.4.7-41396\TXW81x_FPV-v2.5.4.7-41396\project\main.c`
+  - 将 PA6/功放 SD 控制函数移出蜂鸣条件编译。
+  - 当 `AUDIO_BEEP_TEST=0` 时，启动阶段输出 `PA6_AUDIO_PA_MUTE(SD)=1`，明确关断 LTK8002D 功放，避免 SD 脚悬空。
+  - 绿色显示路径调用 `lcd_show_solid_rgb565(0x07E0)`。
+
+### 构建验证
+- 已执行 CDK 构建：`fpv_app_umac4 - FLASH`
+- 构建成功并完成 post-build。
+- `project.map`/asm 确认 `lcd_show_solid_rgb565` 已进入镜像并由 `hardware_init` 调用。
+- `project.map`/asm 未找到 `audio_beep_test_thread`、`audio_beep_test_start`、`beep_audio`，蜂鸣线程已关闭。
+- 构建中仅有 `../sdk/lib/video/dvp/jpeg/jpg_v2.c` 的 unused-variable warning，未发现 error/undefined。
+- 新产物时间为 2026/5/12 11:29 左右：
+  - `APP.bin`
+  - `program.bin`
+  - `txw81x_fpv.bin`
+  - `txw81x_fpv_v2.5.4.7-41396_app-0_2026.5.12_TXW818_WAV_EVB.bin`
+
+## 蜂鸣器改为持续低音量响
+
+### 已修改
+- 屏幕问题尚未解决，本轮先关闭 LCD 路径，避免 LCD 初始化继续影响 PA6/LCD 数据脚：
+  - `LCD_EN = 0`
+  - `LCD_SOLID_GREEN_TEST = 0`
+- 重新打开蜂鸣测试：
+  - `AUDIO_BEEP_TEST = 1`
+- 文件：`D:\tx1\sdk\TXW81x_FPV-v2.5.4.7-41396\TXW81x_FPV-v2.5.4.7-41396\project\main.c`
+  - `AUDIO_BEEP_AMPLITUDE` 从 `28000` 降到 `6000`，降低输出音量。
+  - `audio_beep_test_thread()` 改为持续循环发送音频帧，不再做三声蜂鸣和间隔。
+  - 启动日志改为 `audio beep continuous start`。
+  - PA6/功放 SD 仍输出低电平，保持 LTK8002D 功放打开。
+
+### 构建验证
+- 已执行 CDK 构建：`fpv_app_umac4 - FLASH`
+- 构建成功并完成 post-build。
+- `project.map`/asm 确认 `audio_beep_test_thread`、`beep_audio`、`audio beep continuous start` 已进入镜像。
+- `project.map` 显示 `lcd_show_solid_rgb565`、`lcd_hardware_init` 被移除，LCD 绿色测试已关闭。
+- 构建中仍只有 `../sdk/lib/video/dvp/jpeg/jpg_v2.c` 的 unused-variable warning，未发现 error/undefined。
+- 新产物时间为 2026/5/12 12:37 左右：
+  - `APP.bin`
+  - `program.bin`
+  - `txw81x_fpv.bin`
+  - `txw81x_fpv_v2.5.4.7-41396_app-0_2026.5.12_TXW818_WAV_EVB.bin`
+
+## 屏幕无法显示问题复查
+
+### 本次只定位问题，未改功能代码
+- 当前工程配置为 `LCD_EN = 0`、`LCD_SOLID_GREEN_TEST = 0`、`AUDIO_BEEP_TEST = 1`。
+- 当前 `project.map` 显示 `lcd_hardware_init`、`lcd_show_solid_rgb565` 已被链接器移除；因此当前持续蜂鸣固件本身不可能点亮屏幕。
+
+### 开发板和屏幕资料对照
+- 屏幕资料 `RX-28X8202-G1 新中英文版.pdf` 标明：驱动 IC 为 `7789P3`，接口为 `MCU8`，分辨率 `240x320`，背光为 6 颗白光 LED。
+- 开发板 BOM 中 `J1` 为 `A091-T180C_2 / FPC-22P-0.5MM-WT`，对应屏幕 FPC；`CN1` 为扬声器接口。
+- 原理图中 J1 引脚与屏幕资料一致：1=LEDA，2=LEDK，6=VDD，7-14=D7-D0，15=RD，16=WR，17=RS，18=CS，20=RESET。
+- 当前 `CUSTOMER_ID=1` 的 LCD 管脚定义与 J1 对得上：`PC8-PC15` 为 D0-D7，`PA12` 为 RD，`PA13` 为 WR，`PA11` 为 RS/DC，`PA14` 为 CS，`PC3` 为 RESET。
+- PA6 在原理图中是 `PA6_AUDIO_PA_MUTE`，当前 MCU8 屏配置下不是 LCD 数据线；蜂鸣器正常不应直接导致 J1 屏幕数据线被占用。
+
+### 目前判断
+- 屏型号、接口类型、分辨率、J1 管脚和 `LCD_ST7789V_MCU565` 驱动配置基本匹配，未发现”选错屏驱动/接错 LCD 数据脚”的证据。
+- 最确定的问题点是当前烧录用的蜂鸣器版本已经关闭 LCD，屏幕初始化和绿色填屏函数没有进入当前镜像。
+- 若要继续排查之前 11:29 的绿色测试固件，下一步应优先看串口是否进入 `lcd_hardware_init`，再量 J1 的 `LCD_VCC/LEDA/LEDK/RESET/CS/WR/DC/D0-D7` 是否有上电和写时序。
+
+---
+
+## TXW81x (泰芯) 开发板屏幕不显示问题分析
+
+### 分析范围
+- 项目路径：`d:\tx1\sdk\TXW81x_FPV-v2.5.4.7-41396\TXW81x_FPV-v2.5.4.7-41396`
+- 屏幕型号：RX-28X8202-G1（驱动IC: 7789P3，分辨率: 240x320）
+- 开发板：LB-TX818-PRT-V1.0.2
+- 配置：`CUSTOMER_ID = 1`，`LCD_ST7789V_MCU565_EN = 1`
+
+### 关键发现
+
+#### 🔴 严重问题：PIN_LCD_RESET 未连接
+
+**文件**：`project_config.h:932`
+```c
+#define PIN_LCD_RESET  255  // 255表示未连接
+```
+
+**问题**：屏幕复位脚（RESET）没有连接到 MCU，而 `lcd_hardware_init565()` 函数中只有当 `PIN_LCD_RESET != 255` 时才会执行复位操作：
+
+```c
+// app_lcd.c:203-209
+if(PIN_LCD_RESET != 255){
+    gpio_iomap_output(PIN_LCD_RESET,GPIO_IOMAP_OUTPUT);
+    gpio_set_val(PIN_LCD_RESET,0);
+    os_sleep_ms(100);
+    gpio_set_val(PIN_LCD_RESET,1);
+    os_sleep_ms(100);
+}
+```
+
+**说明**：当前代码不会对屏幕进行硬件复位！这可能导致屏幕一直处于未知状态，无法正常初始化。
+
+#### 🟡 需要确认：J1 接口连接是否完整
+
+根据屏幕资料 `RX-28X8202-G1 新中英文版.pdf`，J1 引脚定义：
+| J1引脚 | 功能 | 备注 |
+|-------|------|-----|
+| 1 | LEDA | 背光阳极 |
+| 2 | LEDK | 背光阴极 |
+| 6 | VDD | 电源 |
+| 7-14 | D7-D0 | 数据总线 |
+| 15 | RD | 读信号 |
+| 16 | WR | 写信号 |
+| 17 | RS | 命令/数据选择 |
+| 18 | CS | 片选 |
+| 20 | RESET | 复位（关键！）|
+
+**需确认**：
+1. RESET 线是否实际连接到 MCU 的某个 GPIO 脚
+2. 如果已连接，需要在 `project_config.h` 中修改 `PIN_LCD_RESET` 为对应引脚
+3. 如果未连接，可能需要在硬件上飞线连接 RESET
+
+### 当前配置分析
+
+#### 驱动配置
+- 文件：`sdk\lib\bus\spi\lcd\st7789v_mcu565.c`
+- 总线类型：`LCD_BUS_I80`（不是SPI，是8080接口）
+- 数据宽度：`LCD_BUS_WIDTH_8`（8位）
+- 颜色模式：`LCD_MODE_565`
+- 旋转：`LCD_ROTATE_90`
+
+#### 时序配置
+```c
+.pclk = 10000000,  // 10MHz像素时钟
+.signal_config.mcu.wr_inv = 1,  // WR低有效
+.signal_config.mcu.rd_inv = 0,
+.signal_config.mcu.cs_inv = 0,
+.signal_config.mcu.dc_inv = 1,   // DC低=命令，高=数据
+```
+
+#### 初始化序列（st7789_register_init_tab）
+1. Sleep Out (0x11) + 100ms 延迟
+2. TE配置 (0x35)
+3. 像素格式 (0x3A) = 16bit/pixel
+4. Display Inversion On (0x21)
+5. 各种时序和电源配置...
+6. 显示区域设置：
+   - Column: 0x00-0xEF (240)
+   - Row: 0x00-0x13F (320)
+7. Display On (0x29)
+
+### 可能原因汇总
+
+| 优先级 | 问题 | 位置 | 建议 |
+|-------|------|------|------|
+| 1 | RESET脚未连接/未配置 | project_config.h:932 | 确认硬件连接，配置正确的PIN_LCD_RESET |
+| 2 | RESET未执行 | app_lcd.c:203-209 | 修复后验证复位时序 |
+| 3 | 屏幕接口类型不匹配 | st7789v_mcu565.c | 确认是MCU8接口而非RGB接口 |
+| 4 | pclk频率 | st7789v_mcu565.c:156 | 10MHz通常可接受，但可尝试降低 |
+
+### 排查建议
+
+1. **优先检查 RESET 连接**
+   - 查看原理图确认 RESET 引脚实际连接到哪个 GPIO
+   - 或者飞线连接 RESET 到任意空闲 GPIO（如 PC3）
+   - 在 `project_config.h` 中设置正确的 `PIN_LCD_RESET` 值
+
+2. **验证屏幕供电**
+   - 测量 J1 的 VDD 引脚电压是否正常（通常 2.8V 或 3.3V）
+   - 测量 LEDA/LEDK 确认背光是否正常
+
+3. **检查数据线连接**
+   - 确认 D0-D7 (PC8-PC15)、RD (PA12)、WR (PA13)、RS (PA11)、CS (PA14) 连接正确
+
+4. **用示波器检查时序**
+   - WR 信号是否在写入数据时 toggling
+   - DC 信号在命令/数据时是否正确切换
+   - 数据线上是否有数据变化
+
+### 相关代码路径
+- 屏幕初始化入口：`main.c:1281` → `lcd_hardware_init()` → `lcd_hardware_init565()`
+- 驱动配置：`sdk\lib\bus\spi\lcd\st7789v_mcu565.c`
+- 引脚定义：`project_config.h:932-948`（针对CUSTOMER_ID=1）
+
+### 分析范围
+- 项目路径：`d:\xm1sbiao\OV-Watch-main\Software\OV_Watch`
+- 屏幕型号：RX-28X8202-G1
+- 开发板：LB-TX818-PRT-V1.0.2
+- 驱动 IC：ST7789
+- 接口：SPI
+
+### 代码审查发现的问题
+
+#### 🔴 最可能的原因
+
+**1. SPI 时钟频率过快**
+- 文件：`Core\Src\spi.c:48`
+```c
+hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2;  // 50MHz
+```
+- 问题：ST7789 屏幕通常需要 ≤10MHz 的 SPI 时钟，50MHz 可能导致通信不稳定或屏幕无法正常工作。
+- 建议：改为 `SPI_BAUDRATEPRESCALER_8`（25MHz）或 `SPI_BAUDRATEPRESCALER_16`（12.5MHz）
+
+**2. SPI 极性和相位配置**
+- 文件：`Core\Src\spi.c:45-46`
+```c
+hspi1.Init.CLKPolarity = SPI_POLARITY_HIGH;  // CPOL=1
+hspi1.Init.CLKPhase = SPI_PHASE_2EDGE;       // CPHA=1
+```
+- 问题：ST7789 常见配置是 CPOL=0, CPHA=0（第一个边沿采样），当前配置可能与屏幕不兼容。
+- 建议：尝试改为 `SPI_POLARITY_LOW` + `SPI_PHASE_1EDGE`
+
+**3. 分辨率配置**
+- 文件：`BSP\LCD\lcd_init.h:10-11`
+```c
+#define LCD_W 240
+#define LCD_H 280  // USE_HORIZONTAL=0
+```
+- 问题：ST7789 芯片原生是 240x240，代码配置为 240x280。
+- 说明：需确认 RX-28X8202-G1 实际分辨率是否为 240x280（有些模块有220x280等的裁剪版本）
+
+#### 🟡 其他潜在问题
+
+**4. LCD_GPIO_Init 不完整**
+- 文件：`BSP\LCD\lcd_init.c:17-21`
+```c
+GPIO_InitStructure.Pin = RES_PIN|CS_PIN|DC_PIN;  // BLK_PIN 没有初始化
+```
+- 说明：BLK (PB0) 由 TIM3 PWM 控制，不是普通 GPIO，实际不是问题
+
+**5. LCD_Color_Fill 临时修改 SPI 模式**
+- 文件：`BSP\LCD\lcd.c:47-53`
+```c
+hspi1.Init.DataSize = SPI_DATASIZE_16BIT;
+hspi1.Instance->CR1|=SPI_CR1_DFF;
+HAL_SPI_Transmit_DMA(&hspi1,(uint8_t*)color_p,size);
+while(__HAL_DMA_GET_COUNTER(&hdma_spi1_tx)!=0);
+hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
+hspi1.Instance->CR1&=~SPI_CR1_DFF;
+```
+- 问题：在 DMA 传输完成前就切换回 8 位模式，可能导致后续 SPI 通信错误
+
+**6. FreeRTOS 与 delay 函数**
+- 文件：`SYSTEM\sys.h:7`
+```c
+#define OS_SUPPORT 0  // 使用裸机 delay
+```
+- 说明：在 FreeRTOS 中 delay 使用 SysTick，存在潜在冲突
+
+**7. LVGL disp_init 空实现**
+- 文件：`Middlewares\LVGL\GUI\porting\lv_port_disp.c:141-144`
+```c
+static void disp_init(void)
+{
+    /*You code here*/
+}
+```
+- 说明：这是设计如此，实际 LCD 初始化在 user_HardwareInitTask.c 中单独调用，不是问题
+
+### 硬件连接检查
+
+根据 `lcd_init.h` 和 `spi.c`：
+| LCD 引脚 | MCU 引脚 | 功能 |
+|---------|---------|------|
+| PB3 | SCLK | SPI 时钟 |
+| PB5 | MOSI | SPI 数据 |
+| PB7 | RES | 复位 |
+| PB8 | CS | 片选 |
+| PB9 | DC | 数据/命令选择 |
+| PB0 | BLK | 背光 PWM |
+
+### 排查建议顺序
+
+1. **优先**：降低 SPI 频率（改为 8 或 16 分频）
+2. **其次**：确认屏幕实际分辨率配置
+3. **再次**：检查硬件接线
+4. **最后**：检查 SPI 时序（CPOL/CPHA）
+
+### 硬件排查工具
+
+1. 用示波器/逻辑分析仪检查 SPI 信号是否正常输出
+2. 检查 RESET 引脚是否有 100ms 低电平复位脉冲
+3. 检查 DC 引脚在传输数据时是否有正确电平变化
+4. 检查背光 PB0 是否有 PWM 信号输出

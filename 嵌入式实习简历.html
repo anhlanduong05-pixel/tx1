@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>嵌入式开发工程师简历</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+            font-size: 10.5pt;
+            line-height: 1.45;
+            color: #333;
+            background: #fff;
+            padding: 18px 30px 14px 30px;
+            max-width: 210mm;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #2c5aa0;
+            padding-bottom: 12px;
+            margin-bottom: 10px;
+        }
+
+        .name {
+            font-size: 19pt;
+            font-weight: bold;
+            color: #2c5aa0;
+            letter-spacing: 8px;
+            margin-bottom: 6px;
+        }
+
+        .contact-info {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 18px;
+            font-size: 9.5pt;
+            color: #555;
+        }
+
+        .section {
+            margin-bottom: 9px;
+        }
+
+        .section-title {
+            font-size: 11pt;
+            font-weight: bold;
+            color: #2c5aa0;
+            border-bottom: 1px solid #2c5aa0;
+            padding-bottom: 2px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-title::before {
+            content: "▎";
+            color: #2c5aa0;
+        }
+
+        .edu-item, .project-item {
+            margin-bottom: 7px;
+        }
+
+        .edu-header, .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 2px;
+        }
+
+        .edu-school, .project-name {
+            font-weight: bold;
+            font-size: 10.5pt;
+            color: #333;
+        }
+
+        .edu-time, .project-time {
+            font-size: 9pt;
+            color: #666;
+        }
+
+        .edu-major {
+            font-size: 9.5pt;
+            color: #555;
+        }
+
+        .project-desc {
+            font-size: 9.5pt;
+            color: #555;
+            margin-bottom: 3px;
+            text-align: justify;
+        }
+
+        .project-tech {
+            font-size: 8.5pt;
+            color: #2c5aa0;
+            margin-bottom: 3px;
+        }
+
+        .project-points {
+            padding-left: 16px;
+        }
+
+        .project-points li {
+            font-size: 9pt;
+            margin-bottom: 2px;
+            text-align: justify;
+            line-height: 1.4;
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: 90px 1fr;
+            gap: 3px 12px;
+            font-size: 9.5pt;
+        }
+
+        .skill-category {
+            font-weight: bold;
+            color: #2c5aa0;
+        }
+
+        .skill-content {
+            color: #444;
+        }
+
+        .highlight {
+            color: #c41e3a;
+            font-weight: 500;
+        }
+
+        .internship-tag {
+            color: #c41e3a;
+            font-size: 9pt;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+
+        .company-name {
+            color: #666;
+            font-size: 9pt;
+            font-weight: normal;
+            vertical-align: middle;
+        }
+
+        @media print {
+            body {
+                padding: 14px 26px 10px 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="name">陈辉</div>
+        <div class="contact-info">
+            <span>📱 15377242759</span>
+            <span>📧 1140711099@qq.com</span>
+            <span>🎓 长江大学 · 网络工程</span>
+            <span>📍 求职意向：嵌入式软件开发工程师（实习）</span>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">教育背景</div>
+        <div class="edu-item">
+            <div class="edu-header">
+                <span class="edu-school">长江大学</span>
+                <span class="edu-time">2023 - 2027</span>
+            </div>
+            <div class="edu-major">网络工程 | 本科 | GPA: 3.88/5.0</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">荣誉奖项 / 证书</div>
+        <div class="edu-item">
+            <div class="edu-header">
+                <span class="edu-school">全球校园人工智能算法精英大赛 · 国赛三等奖</span>
+                <span class="edu-time">大学英语六级（CET-6）已通过</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">专业技能</div>
+        <div class="skills-grid">
+            <span class="skill-category">通信协议</span>
+            <span class="skill-content">熟悉 I2C、SPI、UART、I2S、TCP/IP（lwIP）等协议原理及驱动开发</span>
+
+            <span class="skill-category">GUI 开发</span>
+            <span class="skill-content">熟悉 LVGL 图形库、SquareLine Studio，擅长利用 Codex + Images2.0 开发精美界面</span>
+
+            <span class="skill-category">开发工具</span>
+            <span class="skill-content">熟练使用 Git/GitHub、VSCode、Keil MDK，熟悉示波器、逻辑分析仪等调试工具</span>
+
+            <span class="skill-category">AI 开发工具</span>
+            <span class="skill-content">熟练使用 Claude Code、Codex 等 AI 开发工具，提升编码与调试效率</span>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">项目经历</div>
+
+        <div class="project-item">
+            <div class="project-header">
+                <span class="project-name">AI 智能热敏打印机<span class="internship-tag">（实习）</span><span class="company-name"> · 深圳市鲁班工厂科技有限公司</span></span>
+                <span class="project-time">2026.03 - 2026.05</span>
+            </div>
+            <div class="project-tech">技术栈：TXW81x（CSKY）| FreeRTOS | lwIP | WiFi | 智谱 API | LVGL | TCP 自定义协议</div>
+            <div class="project-desc">
+                基于泰芯 TXW81x MCU 的 AI 智能热敏打印机，用户通过网页端输入提示词，云端调用智谱 API 生成图像，经 WiFi 下发至设备端完成预览显示与热敏打印。本人独立承担 LVGL 界面、WiFi 配网、云端 API 对接、TCP 图像传输与 LCD 显示模块的开发。
+            </div>
+            <ul class="project-points">
+                <li><b>LVGL 界面开发：</b>使用 <span class="highlight">Codex Images2.0</span> 设计 14 张全流程 UI 界面（启动、WiFi 配网、等待上传、图像预览、打印中、完成、异常等），覆盖完整用户体验路径。</li>
+
+                <li><b>WiFi 配网与连接：</b>实现设备端 <span class="highlight">WiFi AP/STA</span> 模式切换与配网流程，启动后设备进入 AP 模式，用户通过网页端输入 SSID/密码完成配网，支持连接状态实时反馈与异常重连。</li>
+
+                <li><b>云端 AI 图像生成：</b>对接<span class="highlight">智谱（GLM）API</span>，手机 App 输入提示词后调用云端文生图服务，生成 384×512 灰度图像，经 WiFi 下发至设备端。</li>
+
+                <li><b>TCP 图像传输与显示：</b>基于 <span class="highlight">lwIP</span> 实现 TCP Server（端口 8888），设计二进制上传协议（Magic + XOR 校验），接收图像数据存入 PSRAM 缓冲区，驱动 ST7789 LCD 完成<span class="highlight">图像预览显示</span>，用户确认后触发打印。</li>
+
+                <li><b>屏幕可视化诊断：</b>针对成品板串口接入不便的问题，在 LCD 界面叠加<span class="highlight">状态码与阶段标记</span>，将 WiFi 连接、TCP 上传、图像接收、校验与 UI 刷新拆分为可观察检查点，通过界面反馈快速定位问题发生在配网、传输、数据校验或显示刷新阶段。</li>
+            </ul>
+        </div>
+
+        <div class="project-item">
+            <div class="project-header">
+                <span class="project-name">智能手表系统设计与开发</span>
+                <span class="project-time">2025.07 - 2025.10</span>
+            </div>
+            <div class="project-tech">技术栈：STM32F411 | FreeRTOS | LVGL v8.2 | BLE OTA | Flash 分区 | Yandom 协议 | I2C</div>
+            <div class="project-desc">
+                基于 STM32F411CEU6（Cortex-M4，100MHz）设计的轻量级智能手表，集成蓝牙 OTA 升级、Yandom 协议通信、多传感器数据采集、LVGL 人机交互界面、三级低功耗管理等功能。
+            </div>
+            <ul class="project-points">
+                <li><b>多任务系统：</b>基于 <span class="highlight">FreeRTOS</span> 设计 10+ 个核心任务（UI 刷新、传感器轮询、蓝牙通信、OTA、低功耗管理等），合理划分优先级，通过 <span class="highlight">消息队列</span> 实现任务间同步与数据传递。</li>
+
+                <li><b>蓝牙 OTA 与 Flash 分区：</b>设计 <span class="highlight">Flash 双分区</span>布局（Bootloader + APP + 用户数据区），基于 KT6328 蓝牙串口实现固件无线升级，支持版本校验与安全回滚。</li>
+
+                <li><b>Yandom 通信协议：</b>基于 <span class="highlight">Yandom 协议</span>实现手表与手机 App 双向数据通信，支持时间同步、传感器数据上传、表盘/设置下发等功能。</li>
+
+                <li><b>LVGL 页面栈管理：</b>基于<span class="highlight">栈结构</span>实现多级页面嵌套与返回销毁，通过压栈/弹栈维护页面层级关系，支持流畅的页面切换。</li>
+
+                <li><b>硬件抽象层与传感器：</b>采用<span class="highlight">面向对象 C 设计模式</span>构建硬件抽象层，通过结构体封装函数指针实现应用与驱动解耦；编写 MPU6050、AHT21、EM7028 等 I2C 传感器驱动。</li>
+            </ul>
+        </div>
+
+        <div class="project-item">
+            <div class="project-header">
+                <span class="project-name">ESP32-S3 智能掌机开发</span>
+                <span class="project-time">2025.12 - 2026.02</span>
+            </div>
+            <div class="project-tech">技术栈：ESP32-S3 | ESP-IDF | FreeRTOS | LVGL | I2S | FATFS | 消息队列</div>
+            <div class="project-desc">
+                基于 ESP32-S3 的多功能智能掌机，集成摄像头采集、LCD 显示、音频播放、文件系统管理等功能。
+            </div>
+            <ul class="project-points">
+                <li><b>流水线任务架构：</b>基于 <span class="highlight">FreeRTOS</span> 设计流水线任务架构，通过 <span class="highlight">消息队列</span> 实现摄像头采集、LCD 显示、音频播放等多任务间数据传递。</li>
+
+                <li><b>音频与存储：</b>配置 <span class="highlight">I2S</span> 接口驱动 ES8311 编解码器实现 MP3 解码播放；集成 <span class="highlight">FATFS</span> 文件系统管理 SD 卡与 SPI Flash 存储。</li>
+
+                <li><b>外设集成：</b>完成 OV2640 摄像头、LCD 屏幕、PCA9557 IO 扩展、按键矩阵等外设的驱动配置与调试，使用 <span class="highlight">SquareLine Studio</span> 设计 LVGL 多级菜单界面。</li>
+            </ul>
+        </div>
+    </div>
+
+</body>
+</html>

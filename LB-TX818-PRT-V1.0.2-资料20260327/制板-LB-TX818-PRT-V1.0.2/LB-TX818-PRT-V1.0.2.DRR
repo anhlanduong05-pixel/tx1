@@ -1,0 +1,18 @@
+----------------------------------------------------------------------------------------------------------------------------------
+NCDrill File Report For: LB-TX818-PRT-V1.0.2.PcbDoc   2026-03-27  22:52:40
+----------------------------------------------------------------------------------------------------------------------------------
+
+Layer Pair : Top Layer to Bottom Layer
+ASCII RoundHoles File : LB-TX818-PRT-V1.0.2-RoundHoles.TXT
+ASCII SlotHoles File : LB-TX818-PRT-V1.0.2-SlotHoles.TXT
+
+Tool       Hole Size               Hole Tolerance               Hole Type       Hole Count   Plated         Tool Travel
+----------------------------------------------------------------------------------------------------------------------------------
+T1      0.305mm (12mil)                                           Round             711       PTH        1510.02mm (59.45inch)
+T2      0.457mm (18mil)                                           Round             1         PTH        0.00mm (0.00inch)
+T3      0.6mm (24mil)                                             Slot              4         PTH        37.45mm (1.47inch)
+T4      0.9mm (35mil)                                             Round             8         PTH        44.94mm (1.77inch)
+----------------------------------------------------------------------------------------------------------------------------------
+Totals                                                                              724
+
+Total Processing Time (hh:mm:ss) : 00:00:00
